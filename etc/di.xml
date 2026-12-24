@@ -21,6 +21,15 @@
         </arguments>
     </virtualType>
 
+    <!-- Keep the API key out of the files that go to Git (app:config:dump) -->
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="magedin_ai/chatgpt/api_key" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+
     <!-- Register ChatGPT adapter in AI Providers Pool -->
     <type name="MagedIn\Ai\Model\AiProvidersPool">
         <arguments>

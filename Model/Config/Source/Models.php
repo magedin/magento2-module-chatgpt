@@ -18,21 +18,29 @@ use Magento\Framework\Data\OptionSourceInterface;
 /**
  * ChatGPT Models Source Model
  *
- * Provides available ChatGPT models for system configuration
+ * Offers the models that OpenAI has not scheduled for shutdown. Check
+ * https://developers.openai.com/api/docs/deprecations before each release of the module.
  */
 class Models implements OptionSourceInterface
 {
     /**
+     * Option that takes the model from the "Custom Model ID" field
+     */
+    public const CUSTOM = 'custom';
+
+    /**
      * Available ChatGPT models
      */
     private const MODELS = [
-        'gpt-3.5-turbo' => 'GPT-3.5 Turbo',
-        'gpt-3.5-turbo-16k' => 'GPT-3.5 Turbo 16K',
-        'gpt-4' => 'GPT-4',
-        'gpt-4-32k' => 'GPT-4 32K',
-        'gpt-4-turbo' => 'GPT-4 Turbo',
-        'gpt-4o' => 'GPT-4o',
-        'gpt-4o-mini' => 'GPT-4o Mini'
+        'gpt-6-luna' => 'GPT-6 Luna',
+        'gpt-6.1-terra' => 'GPT-6.1 Terra',
+        'gpt-6.2-sol' => 'GPT-6.2 Sol',
+        'gpt-5.6-luna' => 'GPT-5.6 Luna',
+        'gpt-5.6-terra' => 'GPT-5.6 Terra',
+        'gpt-5.6-sol' => 'GPT-5.6 Sol',
+        'gpt-5.5' => 'GPT-5.5',
+        'gpt-5.4' => 'GPT-5.4',
+        'gpt-5.4-mini' => 'GPT-5.4 Mini'
     ];
 
     /**
@@ -48,6 +56,10 @@ class Models implements OptionSourceInterface
                 'label' => $label
             ];
         }
+        $options[] = [
+            'value' => self::CUSTOM,
+            'label' => __('Other model')
+        ];
 
         return $options;
     }

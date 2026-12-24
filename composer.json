@@ -1,20 +1,37 @@
 {
     "name": "magedin/module-chatgpt",
-    "description": "N/A",
+    "description": "Adds OpenAI's ChatGPT as a provider of the MagedIn AI module, for the features that write content in Magento 2.",
     "type": "magento2-module",
     "require": {
+        "php": "^7.4||^8.0",
+        "magedin/magento2-framework": "*",
+        "magedin/module-ai": "*",
         "magento/framework": "*",
-        "magedin/module-ai": ""
+        "magento/module-config": "*",
+        "magento/module-store": "*"
     },
     "license": [
-        ""
+        "commercial"
     ],
+    "authors": [
+        {
+            "name": "MagedIn Technology",
+            "email": "support@magedin.com"
+        }
+    ],
+    "support": {
+        "email": "support@magedin.com"
+    },
     "autoload": {
         "files": [
             "registration.php"
         ],
         "psr-4": {
-            "MagedIn\\AiChatGpt\\": ""
+            "MagedIn\\ChatGpt\\": ""
         }
+    },
+    "extra": {
+        "module": "MagedIn_ChatGpt",
+        "product_url": ""
     }
 }

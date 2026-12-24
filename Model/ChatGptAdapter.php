@@ -18,20 +18,21 @@ use MagedIn\Ai\Api\Data\AiRequestInterface;
 use MagedIn\Ai\Api\Data\AiResponseInterface;
 use MagedIn\Ai\Api\Data\AiResponseInterfaceFactory;
 use MagedIn\ChatGpt\Api\ConfigInterface;
-use Magento\Framework\HTTP\ClientInterface;
-use Magento\Framework\Serialize\Serializer\Json;
+use MagedIn\ChatGpt\Exception\ApiException;
+use MagedIn\ChatGpt\Service\AnswerReader;
+use MagedIn\ChatGpt\Service\ApiClient;
+use MagedIn\ChatGpt\Service\RequestBuilder;
+use Magento\Framework\Exception\LocalizedException;
 use Psr\Log\LoggerInterface;
 
 /**
  * ChatGPT AI Provider Adapter
  *
- * Adapter for communicating with OpenAI's ChatGPT API
- * Implements the AI provider interface for ChatGPT integration
+ * Offers OpenAI's ChatGPT as a provider of the MagedIn AI module
  */
 class ChatGptAdapter implements AiProviderAdapterInterface
 {
     private const PROVIDER_NAME = 'chatgpt';
-    private const API_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 
     /**
      * @var ConfigInterface
@@ -39,14 +40,19 @@ class ChatGptAdapter implements AiProviderAdapterInterface
     private ConfigInterface $config;
 
     /**
-     * @var ClientInterface
+     * @var RequestBuilder
      */
-    private ClientInterface $httpClient;
+    private RequestBuilder $requestBuilder;
 
     /**
-     * @var Json
+     * @var ApiClient
      */
-    private Json $jsonSerializer;
+    private ApiClient $apiClient;
+
+    /**
+     * @var AnswerReader
+     */
+    private AnswerReader $answerReader;
 
     /**
      * @var AiResponseInterfaceFactory
@@ -60,27 +66,35 @@ class ChatGptAdapter implements AiProviderAdapterInterface
 
     /**
      * @param ConfigInterface $config
-     * @param ClientInterface $httpClient
-     * @param Json $jsonSerializer
+     * @param RequestBuilder $requestBuilder
+     * @param ApiClient $apiClient
+     * @param AnswerReader $answerReader
      * @param AiResponseInterfaceFactory $aiResponseFactory
      * @param LoggerInterface $logger
      */
     public function __construct(
         ConfigInterface $config,
-        ClientInterface $httpClient,
-        Json $jsonSerializer,
+        RequestBuilder $requestBuilder,
+        ApiClient $apiClient,
+        AnswerReader $answerReader,
         AiResponseInterfaceFactory $aiResponseFactory,
         LoggerInterface $logger
     ) {
         $this->config = $config;
-        $this->httpClient = $httpClient;
-        $this->jsonSerializer = $jsonSerializer;
+        $this->requestBuilder = $requestBuilder;
+        $this->apiClient = $apiClient;
+        $this->answerReader = $answerReader;
         $this->aiResponseFactory = $aiResponseFactory;
         $this->logger = $logger;
     }
 
     /**
-     * @inheritDoc
+     * Send a request to ChatGPT
+     *
+     * It never throws because of OpenAI: check isSuccess() and getErrorMessage() in the response.
+     *
+     * @param AiRequestInterface $request
+     * @return AiResponseInterface
      */
     public function query(AiRequestInterface $request): AiResponseInterface
     {
@@ -88,26 +102,14 @@ class ChatGptAdapter implements AiProviderAdapterInterface
         $response->setProvider(self::PROVIDER_NAME);
 
         try {
-            $apiKey = $this->config->getApiKey();
-            if (!$apiKey) {
-                throw new \Exception('ChatGPT API key is not configured');
-            }
-
-            $requestData = $this->prepareRequestData($request);
-            $apiResponse = $this->sendApiRequest($apiKey, $requestData);
-
-            $content = $this->extractContentFromResponse($apiResponse);
-            $tokensUsed = $this->extractTokensFromResponse($apiResponse);
-
-            $response->setContent($content);
-            $response->setTokensUsed($tokensUsed);
-            $response->setSuccess(true);
-            $response->setMetadata($apiResponse);
-
-        } catch (\Exception $e) {
-            $this->logger->error('ChatGPT API request failed', [
-                'message' => $e->getMessage(),
-                'exception' => $e
+            $this->answerReader->read(
+                $response,
+                $this->apiClient->send($this->getApiKey(), $this->requestBuilder->build($request))
+            );
+        } catch (LocalizedException $e) {
+            $this->logger->error('ChatGPT API request failed: ' . $e->getMessage(), [
+                'status' => $e instanceof ApiException ? $e->getHttpStatus() : null,
+                'code' => $e instanceof ApiException ? $e->getErrorCode() : null
             ]);
 
             $response->setSuccess(false);
@@ -148,86 +150,23 @@ class ChatGptAdapter implements AiProviderAdapterInterface
         ];
     }
 
-
     /**
-     * Prepare request data for ChatGPT API
+     * Get the API key, checking first that ChatGPT can be used
      *
-     * @param AiRequestInterface $request
-     * @return array
-     */
-    private function prepareRequestData(AiRequestInterface $request): array
-    {
-        $data = [
-            'model' => $this->config->getModel(),
-            'messages' => [
-                [
-                    'role' => 'user',
-                    'content' => $request->getMessage()
-                ]
-            ],
-            'max_tokens' => $request->getMaxTokens() ?: $this->config->getDefaultMaxTokens(),
-            'temperature' => $request->getTemperature() ?: $this->config->getDefaultTemperature()
-        ];
-
-        // Add context if provided
-        $context = $request->getContext();
-        if (!empty($context['system_message'])) {
-            array_unshift($data['messages'], [
-                'role' => 'system',
-                'content' => $context['system_message']
-            ]);
-        }
-
-        return $data;
-    }
-
-    /**
-     * Send API request to ChatGPT
-     *
-     * @param string $apiKey
-     * @param array $requestData
-     * @return array
-     * @throws \Exception
-     */
-    private function sendApiRequest(string $apiKey, array $requestData): array
-    {
-        $headers = [
-            'Authorization' => 'Bearer ' . $apiKey,
-            'Content-Type' => 'application/json'
-        ];
-
-        $this->httpClient->setHeaders($headers);
-        $this->httpClient->post(self::API_ENDPOINT, $this->jsonSerializer->serialize($requestData));
-
-        $responseBody = $this->httpClient->getBody();
-        $statusCode = $this->httpClient->getStatus();
-
-        if ($statusCode !== 200) {
-            throw new \Exception("ChatGPT API request failed with status code: {$statusCode}. Response: {$responseBody}");
-        }
-
-        return $this->jsonSerializer->unserialize($responseBody);
-    }
-
-    /**
-     * Extract content from API response
-     *
-     * @param array $apiResponse
      * @return string
+     * @throws LocalizedException
      */
-    private function extractContentFromResponse(array $apiResponse): string
+    private function getApiKey(): string
     {
-        return $apiResponse['choices'][0]['message']['content'] ?? '';
-    }
+        if (!$this->config->isEnabled()) {
+            throw new LocalizedException(__('ChatGPT is disabled.'));
+        }
 
-    /**
-     * Extract tokens used from API response
-     *
-     * @param array $apiResponse
-     * @return int|null
-     */
-    private function extractTokensFromResponse(array $apiResponse): ?int
-    {
-        return $apiResponse['usage']['total_tokens'] ?? null;
+        $apiKey = $this->config->getApiKey();
+        if ($apiKey === null) {
+            throw new LocalizedException(__('The ChatGPT API key is not configured.'));
+        }
+
+        return $apiKey;
     }
 }

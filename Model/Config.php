@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace MagedIn\ChatGpt\Model;
 
 use MagedIn\ChatGpt\Api\ConfigInterface;
+use MagedIn\ChatGpt\Model\Config\Source\Models;
+use MagedIn\ChatGpt\Model\Config\Source\ReasoningEffort;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Store\Model\ScopeInterface;
@@ -29,16 +31,22 @@ class Config implements ConfigInterface
     /**
      * Configuration paths
      */
+    private const CONFIG_ENABLED = 'magedin_ai/chatgpt/enabled';
     private const CONFIG_API_KEY = 'magedin_ai/chatgpt/api_key';
     private const CONFIG_MODEL = 'magedin_ai/chatgpt/model';
-    private const CONFIG_ENABLED = 'magedin_ai/chatgpt/enabled';
+    private const CONFIG_CUSTOM_MODEL = 'magedin_ai/chatgpt/custom_model';
+    private const CONFIG_REASONING_EFFORT = 'magedin_ai/chatgpt/reasoning_effort';
+    private const CONFIG_MAX_TOKENS = 'magedin_ai/chatgpt/max_tokens';
+    private const CONFIG_TEMPERATURE = 'magedin_ai/chatgpt/temperature';
+    private const CONFIG_TIMEOUT = 'magedin_ai/chatgpt/timeout';
 
     /**
-     * Default values
+     * Values used when a field was left empty. The same ones are in etc/config.xml.
      */
-    private const DEFAULT_MODEL = 'gpt-3.5-turbo';
+    private const DEFAULT_MODEL = 'gpt-6-luna';
     private const DEFAULT_MAX_TOKENS = 1000;
     private const DEFAULT_TEMPERATURE = 0.7;
+    private const DEFAULT_TIMEOUT = 120;
 
     /**
      * @var ScopeConfigInterface
@@ -63,110 +71,119 @@ class Config implements ConfigInterface
     }
 
     /**
-     * Check if ChatGPT is enabled
-     *
-     * @param string|null $scopeType
-     * @param string|int|null $scopeCode
-     * @return bool
+     * @inheritDoc
      */
-    public function isEnabled(?string $scopeType = ScopeInterface::SCOPE_STORE, $scopeCode = null): bool
+    public function isEnabled(?string $scopeType = null, $scopeCode = null): bool
     {
-        return (bool) $this->scopeConfig->getValue(
+        return $this->scopeConfig->isSetFlag(
             self::CONFIG_ENABLED,
-            $scopeType,
+            $scopeType ?? ScopeInterface::SCOPE_STORE,
             $scopeCode
         );
     }
 
     /**
-     * Get decrypted API key
-     *
-     * @param string|null $scopeType
-     * @param string|int|null $scopeCode
-     * @return string|null
+     * @inheritDoc
      */
-    public function getApiKey(?string $scopeType = ScopeInterface::SCOPE_STORE, $scopeCode = null): ?string
+    public function getApiKey(?string $scopeType = null, $scopeCode = null): ?string
     {
-        $encryptedValue = $this->scopeConfig->getValue(
-            self::CONFIG_API_KEY,
-            $scopeType,
-            $scopeCode
-        );
-
-        if (empty($encryptedValue)) {
+        $encryptedValue = $this->getText(self::CONFIG_API_KEY, $scopeType, $scopeCode);
+        if ($encryptedValue === '') {
             return null;
         }
 
-        $apiKey = $this->encryptor->decrypt($encryptedValue);
-        return !empty($apiKey) ? $apiKey : null;
+        $apiKey = trim((string) $this->encryptor->decrypt($encryptedValue));
+        return $apiKey !== '' ? $apiKey : null;
     }
 
     /**
-     * Get configured ChatGPT model
+     * @inheritDoc
+     */
+    public function getModel(?string $scopeType = null, $scopeCode = null): string
+    {
+        $model = $this->getText(self::CONFIG_MODEL, $scopeType, $scopeCode);
+        if ($model === Models::CUSTOM) {
+            $model = $this->getText(self::CONFIG_CUSTOM_MODEL, $scopeType, $scopeCode);
+        }
+
+        return $model !== '' ? $model : self::DEFAULT_MODEL;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getReasoningEffort(?string $scopeType = null, $scopeCode = null): string
+    {
+        $effort = $this->getText(self::CONFIG_REASONING_EFFORT, $scopeType, $scopeCode);
+        return $effort !== '' ? $effort : ReasoningEffort::NONE;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getDefaultMaxTokens(?string $scopeType = null, $scopeCode = null): int
+    {
+        $maxTokens = (int) $this->getText(self::CONFIG_MAX_TOKENS, $scopeType, $scopeCode);
+        return $maxTokens > 0 ? $maxTokens : self::DEFAULT_MAX_TOKENS;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getDefaultTemperature(?string $scopeType = null, $scopeCode = null): float
+    {
+        $temperature = $this->getText(self::CONFIG_TEMPERATURE, $scopeType, $scopeCode);
+        return is_numeric($temperature) ? (float) $temperature : self::DEFAULT_TEMPERATURE;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getTimeout(?string $scopeType = null, $scopeCode = null): int
+    {
+        $timeout = (int) $this->getText(self::CONFIG_TIMEOUT, $scopeType, $scopeCode);
+        return $timeout > 0 ? $timeout : self::DEFAULT_TIMEOUT;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function isConfigured(?string $scopeType = null, $scopeCode = null): bool
+    {
+        return $this->isEnabled($scopeType, $scopeCode) && $this->getApiKey($scopeType, $scopeCode) !== null;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getConfiguration(?string $scopeType = null, $scopeCode = null): array
+    {
+        return [
+            'enabled' => $this->isEnabled($scopeType, $scopeCode),
+            'has_api_key' => $this->getApiKey($scopeType, $scopeCode) !== null,
+            'model' => $this->getModel($scopeType, $scopeCode),
+            'reasoning_effort' => $this->getReasoningEffort($scopeType, $scopeCode),
+            'default_max_tokens' => $this->getDefaultMaxTokens($scopeType, $scopeCode),
+            'default_temperature' => $this->getDefaultTemperature($scopeType, $scopeCode),
+            'timeout' => $this->getTimeout($scopeType, $scopeCode),
+            'is_configured' => $this->isConfigured($scopeType, $scopeCode)
+        ];
+    }
+
+    /**
+     * Read a value as text, without spaces around it
      *
+     * @param string $path
      * @param string|null $scopeType
      * @param string|int|null $scopeCode
      * @return string
      */
-    public function getModel(?string $scopeType = ScopeInterface::SCOPE_STORE, $scopeCode = null): string
+    private function getText(string $path, ?string $scopeType, $scopeCode): string
     {
-        $model = $this->scopeConfig->getValue(
-            self::CONFIG_MODEL,
-            $scopeType,
+        return trim((string) $this->scopeConfig->getValue(
+            $path,
+            $scopeType ?? ScopeInterface::SCOPE_STORE,
             $scopeCode
-        );
-
-        return !empty($model) ? $model : self::DEFAULT_MODEL;
-    }
-
-    /**
-     * Get default maximum tokens
-     *
-     * @return int
-     */
-    public function getDefaultMaxTokens(): int
-    {
-        return self::DEFAULT_MAX_TOKENS;
-    }
-
-    /**
-     * Get default temperature
-     *
-     * @return float
-     */
-    public function getDefaultTemperature(): float
-    {
-        return self::DEFAULT_TEMPERATURE;
-    }
-
-    /**
-     * Check if ChatGPT is properly configured
-     *
-     * @param string|null $scopeType
-     * @param string|int|null $scopeCode
-     * @return bool
-     */
-    public function isConfigured(?string $scopeType = ScopeInterface::SCOPE_STORE, $scopeCode = null): bool
-    {
-        return $this->isEnabled($scopeType, $scopeCode) && !empty($this->getApiKey($scopeType, $scopeCode));
-    }
-
-    /**
-     * Get all configuration as array
-     *
-     * @param string|null $scopeType
-     * @param string|int|null $scopeCode
-     * @return array
-     */
-    public function getConfiguration(?string $scopeType = ScopeInterface::SCOPE_STORE, $scopeCode = null): array
-    {
-        return [
-            'enabled' => $this->isEnabled($scopeType, $scopeCode),
-            'api_key' => $this->getApiKey($scopeType, $scopeCode),
-            'model' => $this->getModel($scopeType, $scopeCode),
-            'default_max_tokens' => $this->getDefaultMaxTokens(),
-            'default_temperature' => $this->getDefaultTemperature(),
-            'is_configured' => $this->isConfigured($scopeType, $scopeCode)
-        ];
+        ));
     }
 }

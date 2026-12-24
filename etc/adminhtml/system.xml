@@ -34,7 +34,7 @@
                 <field id="api_key" translate="label comment" type="obscure" sortOrder="20" showInDefault="1"
                        showInWebsite="1" showInStore="1">
                     <label>API Key</label>
-                    <comment>Your OpenAI API key</comment>
+                    <comment><![CDATA[Create it at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a>. It is saved encrypted. OpenAI charges the use to the account of the key.]]></comment>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
                     <depends>
                         <field id="enabled">1</field>
@@ -44,8 +44,59 @@
                 <field id="model" translate="label comment" type="select" sortOrder="30" showInDefault="1"
                        showInWebsite="1" showInStore="1">
                     <label>Model</label>
-                    <comment>Select the ChatGPT model to use</comment>
+                    <comment>OpenAI recommends GPT-6 Luna in place of GPT-4o. It retires old models often.</comment>
                     <source_model>MagedIn\ChatGpt\Model\Config\Source\Models</source_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+
+                <field id="custom_model" translate="label comment" type="text" sortOrder="40" showInDefault="1"
+                       showInWebsite="1" showInStore="1">
+                    <label>Custom Model ID</label>
+                    <comment>The exact ID in the OpenAI model list, for a model newer than this extension or your own fine-tuned one.</comment>
+                    <validate>required-entry</validate>
+                    <depends>
+                        <field id="enabled">1</field>
+                        <field id="model">custom</field>
+                    </depends>
+                </field>
+
+                <field id="reasoning_effort" translate="label comment" type="select" sortOrder="50" showInDefault="1"
+                       showInWebsite="1" showInStore="1">
+                    <label>Reasoning Effort</label>
+                    <comment>How much the model thinks before it answers. More effort is slower, costs more and uses part of the maximum tokens.</comment>
+                    <source_model>MagedIn\ChatGpt\Model\Config\Source\ReasoningEffort</source_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+
+                <field id="max_tokens" translate="label comment" type="text" sortOrder="60" showInDefault="1"
+                       showInWebsite="1" showInStore="1">
+                    <label>Maximum Tokens</label>
+                    <comment>Limit of each answer when the feature that asks does not set its own. 1000 tokens are about 750 words in English.</comment>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-1-128000</validate>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+
+                <field id="temperature" translate="label comment" type="text" sortOrder="70" showInDefault="1"
+                       showInWebsite="1" showInStore="1">
+                    <label>Temperature</label>
+                    <comment>From 0 (predictable) to 2 (varied), when the feature that asks does not set its own. Not used when the model reasons.</comment>
+                    <validate>required-entry validate-number validate-number-range number-range-0-2</validate>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+
+                <field id="timeout" translate="label comment" type="text" sortOrder="80" showInDefault="1"
+                       showInWebsite="1" showInStore="1">
+                    <label>Timeout (seconds)</label>
+                    <comment>How long to wait for an answer before giving up.</comment>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-1-600</validate>
                     <depends>
                         <field id="enabled">1</field>
                     </depends>
