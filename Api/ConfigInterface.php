@@ -23,7 +23,7 @@ interface ConfigInterface
     /**
      * Check if ChatGPT is enabled
      *
-     * @param string|null $scopeType
+     * @param string|null $scopeType Store view when null
      * @param string|int|null $scopeCode
      * @return bool
      */
@@ -32,48 +32,72 @@ interface ConfigInterface
     /**
      * Get decrypted API key
      *
-     * @param string|null $scopeType
+     * @param string|null $scopeType Store view when null
      * @param string|int|null $scopeCode
      * @return string|null
      */
     public function getApiKey(?string $scopeType = null, $scopeCode = null): ?string;
 
     /**
-     * Get configured ChatGPT model
+     * Get the ID of the ChatGPT model
      *
-     * @param string|null $scopeType
+     * @param string|null $scopeType Store view when null
      * @param string|int|null $scopeCode
      * @return string
      */
     public function getModel(?string $scopeType = null, $scopeCode = null): string;
 
     /**
-     * Get default maximum tokens
+     * Get how much the model thinks before it answers
      *
-     * @return int
+     * @param string|null $scopeType Store view when null
+     * @param string|int|null $scopeCode
+     * @return string
      */
-    public function getDefaultMaxTokens(): int;
+    public function getReasoningEffort(?string $scopeType = null, $scopeCode = null): string;
 
     /**
-     * Get default temperature
+     * Get the maximum number of tokens used when a request does not set one
      *
+     * @param string|null $scopeType Store view when null
+     * @param string|int|null $scopeCode
+     * @return int
+     */
+    public function getDefaultMaxTokens(?string $scopeType = null, $scopeCode = null): int;
+
+    /**
+     * Get the temperature used when a request does not set one
+     *
+     * @param string|null $scopeType Store view when null
+     * @param string|int|null $scopeCode
      * @return float
      */
-    public function getDefaultTemperature(): float;
+    public function getDefaultTemperature(?string $scopeType = null, $scopeCode = null): float;
+
+    /**
+     * Get how many seconds to wait for an answer
+     *
+     * @param string|null $scopeType Store view when null
+     * @param string|int|null $scopeCode
+     * @return int
+     */
+    public function getTimeout(?string $scopeType = null, $scopeCode = null): int;
 
     /**
      * Check if ChatGPT is properly configured
      *
-     * @param string|null $scopeType
+     * @param string|null $scopeType Store view when null
      * @param string|int|null $scopeCode
      * @return bool
      */
     public function isConfigured(?string $scopeType = null, $scopeCode = null): bool;
 
     /**
-     * Get all configuration as array
+     * Get the configuration as array
      *
-     * @param string|null $scopeType
+     * It says if there is an API key, but never holds the key itself.
+     *
+     * @param string|null $scopeType Store view when null
      * @param string|int|null $scopeCode
      * @return array
      */

@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to the `MagedIn_ChatGpt` module are documented in this file.
+
+## [Unreleased]
+
+### Added
+- Current OpenAI models, with GPT-6 Luna as the default, and a field for any other model ID.
+- Settings for reasoning effort, maximum tokens, temperature and timeout.
+- Clear messages for a wrong key, a retired model, an account without credit, too many requests and timeouts.
+- Unit tests, README and translation file.
+
+### Changed
+- Requests use `max_completion_tokens`, which current models require.
+- A refusal, an answer blocked by the content filter and an empty answer are now failures. They were a success without text.
+- Nothing is sent to OpenAI while ChatGPT is disabled, even when the provider is called directly.
+- `ConfigInterface::getConfiguration()` returns `has_api_key` instead of the key.
+
+### Removed
+- Models that OpenAI shut down or will shut down on January 14, 2027.
+
+### Fixed
+- The package could not be installed with Composer: invalid requirement and wrong namespace.
+- A temperature of 0 was replaced by 0.7.
+- An unreadable answer from OpenAI stopped the process with a PHP error.
+
+### Security
+- The API key stayed in the HTTP client that Magento shares with other extensions.
+- `app:config:dump` wrote the encrypted API key to `config.php`, which usually goes to Git.
+- Raw answers from OpenAI are no longer written to the log or shown in error messages.
