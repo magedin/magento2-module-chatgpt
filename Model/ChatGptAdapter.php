@@ -143,7 +143,6 @@ class ChatGptAdapter implements AiProviderAdapterInterface
     {
         return [
             'text_generation',
-            'conversation',
             'context_aware',
             'temperature_control',
             'max_tokens_control'

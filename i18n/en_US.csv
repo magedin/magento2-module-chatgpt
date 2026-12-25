@@ -3,6 +3,7 @@
 "ChatGPT used all the tokens before it wrote the answer. Increase the maximum tokens or lower the reasoning effort.","ChatGPT used all the tokens before it wrote the answer. Increase the maximum tokens or lower the reasoning effort."
 "ChatGPT sent an empty answer.","ChatGPT sent an empty answer."
 "The message to ChatGPT is empty.","The message to ChatGPT is empty."
+"The text could not be sent to OpenAI, because it has characters that are not valid UTF-8.","The text could not be sent to OpenAI, because it has characters that are not valid UTF-8."
 "OpenAI sent an answer that could not be read.","OpenAI sent an answer that could not be read."
 "OpenAI could not be reached: %1","OpenAI could not be reached: %1"
 "OpenAI refused the API key. Check it in the ChatGPT settings.","OpenAI refused the API key. Check it in the ChatGPT settings."

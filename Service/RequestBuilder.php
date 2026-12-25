@@ -58,7 +58,9 @@ class RequestBuilder
         $data = [
             'model' => $this->config->getModel(),
             'messages' => $this->buildMessages($request),
-            'max_completion_tokens' => $maxTokens > 0 ? $maxTokens : $this->config->getDefaultMaxTokens()
+            'max_completion_tokens' => $maxTokens > 0 ? $maxTokens : $this->config->getDefaultMaxTokens(),
+            // Without it, OpenAI keeps the texts of the store when the project of the key logs its calls.
+            'store' => false
         ];
 
         return $data + $this->buildSampling($data['model'], $request->getTemperature());
