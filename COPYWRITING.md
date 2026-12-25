@@ -69,11 +69,13 @@ Not tested: the real OpenAI service, production mode, a store on PHP 7.4, Adobe 
 
 ```
 composer require magedin/module-chatgpt
-bin/magento module:enable MagedIn_ChatGpt
+bin/magento module:enable MagedIn_Core MagedIn_Ai MagedIn_ChatGpt
 bin/magento setup:upgrade
 bin/magento setup:di:compile
 bin/magento cache:clean
 ```
+
+In production mode, also run `bin/magento setup:static-content:deploy` before cleaning the cache.
 
 Nothing else to know before an update.
 
