@@ -11,6 +11,7 @@ The module has no screen of its own for the shopper. It connects the features bu
 - Current OpenAI models, plus a field for any other model ID, including fine-tuned ones
 - Reasoning effort, maximum tokens, temperature and timeout in the admin, by store view
 - API key saved encrypted, kept out of `config.php`, of the logs and of error messages
+- Asks OpenAI not to keep the requests in the logs of the account
 - Clear messages for a wrong key, a retired model, an account without credit, too many requests and timeouts
 - Requests adapt when a model refuses the temperature or the reasoning effort
 
@@ -100,6 +101,7 @@ Errors are in `var/log/system.log`, under `ChatGPT API request failed`.
 | The model does not exist, was retired... | Choose another model. OpenAI lists the dates in its [deprecations page](https://developers.openai.com/api/docs/deprecations) |
 | The OpenAI account has no credit left | Add credit in the OpenAI account |
 | ChatGPT used all the tokens before it wrote the answer | Increase the maximum tokens or lower the reasoning effort |
+| The text has characters that are not valid UTF-8 | Fix the text, or convert the imported data to UTF-8 |
 | OpenAI could not be reached | Check that the server can open `https://api.openai.com`, or increase the timeout |
 
 ## Support

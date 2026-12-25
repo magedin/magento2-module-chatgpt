@@ -17,14 +17,18 @@ All notable changes to the `MagedIn_ChatGpt` module are documented in this file.
 - `ConfigInterface::getConfiguration()` returns `has_api_key` instead of the key.
 
 ### Removed
+- The `conversation` feature from the list of the provider: it sends one message, without the previous ones.
 - Models that OpenAI shut down or will shut down on January 14, 2027.
 
 ### Fixed
 - The package could not be installed with Composer: invalid requirement and wrong namespace.
 - A temperature of 0 was replaced by 0.7.
 - An unreadable answer from OpenAI stopped the process with a PHP error.
+- Behind an HTTP proxy, a wrong key, an account without credit and other errors were all reported as an empty answer.
+- A text that is not valid UTF-8 was reported as a connection problem.
 
 ### Security
+- Requests ask OpenAI not to store the texts in the logs of the account, whatever the setting of the project is.
 - The API key stayed in the HTTP client that Magento shares with other extensions.
 - `app:config:dump` wrote the encrypted API key to `config.php`, which usually goes to Git.
 - Raw answers from OpenAI are no longer written to the log or shown in error messages.

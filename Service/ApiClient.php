@@ -119,9 +119,12 @@ class ApiClient
      */
     private function post(string $apiKey, array $requestData): array
     {
+        $body = $this->encode($requestData);
         $curl = $this->curlFactory->create();
         $curl->setTimeout($this->config->getTimeout());
         $curl->setOption(CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT);
+        // Behind a proxy, Magento would read the status of the proxy, always 200, as the one of OpenAI.
+        $curl->setOption(CURLOPT_SUPPRESS_CONNECT_HEADERS, true);
         $curl->setHeaders([
             'Authorization' => 'Bearer ' . $apiKey,
             'Content-Type' => 'application/json',
@@ -130,7 +133,7 @@ class ApiClient
         ]);
 
         try {
-            $curl->post(self::API_ENDPOINT, $this->jsonSerializer->serialize($requestData));
+            $curl->post(self::API_ENDPOINT, $body);
         } catch (\Exception $e) {
             throw $this->apiErrorFactory->createFromConnection($e);
         }
@@ -145,6 +148,28 @@ class ApiClient
         }
 
         return $answer;
+    }
+
+    /**
+     * Encode the body of a request
+     *
+     * @param array $requestData
+     * @return string
+     * @throws ApiException When the text has characters that JSON does not allow
+     */
+    private function encode(array $requestData): string
+    {
+        try {
+            return (string) $this->jsonSerializer->serialize($requestData);
+        } catch (\InvalidArgumentException $e) {
+            throw new ApiException(
+                __('The text could not be sent to OpenAI, because it has characters that are not valid UTF-8.'),
+                0,
+                null,
+                null,
+                $e
+            );
+        }
     }
 
     /**

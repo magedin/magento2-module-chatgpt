@@ -182,6 +182,35 @@ class ApiClientTest extends TestCase
         }
     }
 
+    public function testTextThatIsNotUtf8IsNotAConnectionFailure(): void
+    {
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('not valid UTF-8');
+        $this->createClient([])->send('sk-key', ['messages' => [['content' => "caf\xE9"]]] + self::REQUEST);
+    }
+
+    /**
+     * Magento reads the first status it receives, and a proxy sends its own before the one of OpenAI
+     */
+    public function testStatusOfAProxyIsIgnored(): void
+    {
+        $options = [];
+        $curl = $this->createStub(Curl::class);
+        $curl->method('getStatus')->willReturn(200);
+        $curl->method('getBody')->willReturn('{}');
+        $curl->method('setOption')->willReturnCallback(static function ($name, $value) use (&$options): void {
+            $options[$name] = $value;
+        });
+        $factory = $this->createStub(CurlFactory::class);
+        $factory->method('create')->willReturn($curl);
+        $config = $this->createStub(ConfigInterface::class);
+        $config->method('getTimeout')->willReturn(45);
+
+        (new ApiClient($factory, new Json(), $config, new ApiErrorFactory()))->send('sk-key', self::REQUEST);
+
+        $this->assertTrue($options[CURLOPT_SUPPRESS_CONNECT_HEADERS]);
+    }
+
     public function testConnectionFailure(): void
     {
         $this->expectException(ApiException::class);

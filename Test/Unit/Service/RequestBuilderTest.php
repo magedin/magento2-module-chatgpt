@@ -48,6 +48,7 @@ class RequestBuilderTest extends TestCase
                 'model' => 'gpt-6-luna',
                 'messages' => [['role' => 'user', 'content' => 'Hi']],
                 'max_completion_tokens' => 1000,
+                'store' => false,
                 'reasoning_effort' => 'none',
                 'temperature' => 0.7
             ],
