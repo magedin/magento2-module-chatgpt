@@ -27,13 +27,13 @@ The store has to reach `api.openai.com` over HTTPS.
 
 ```bash
 composer require magedin/module-chatgpt
-bin/magento module:enable MagedIn_Ai MagedIn_ChatGpt
+bin/magento module:enable MagedIn_Core MagedIn_Ai MagedIn_ChatGpt
 bin/magento setup:upgrade
 ```
 
 ## Manual Installation
 
-Copy the module to `app/code/MagedIn/ChatGpt`, with its requirements beside it, and run the last two commands above. In production mode, also run `bin/magento setup:di:compile`.
+Copy the module to `app/code/MagedIn/ChatGpt`, with its requirements beside it, and run the last two commands above. In production mode, also run `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy`.
 
 ## Configuration
 
