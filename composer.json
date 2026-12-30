@@ -4,8 +4,8 @@
     "type": "magento2-module",
     "require": {
         "php": "^7.4||^8.0",
-        "magedin/magento2-framework": "*",
-        "magedin/module-ai": "*",
+        "magedin/magento2-framework": "^1.3",
+        "magedin/module-ai": "^1.0",
         "magento/framework": "*",
         "magento/module-config": "*",
         "magento/module-store": "*"

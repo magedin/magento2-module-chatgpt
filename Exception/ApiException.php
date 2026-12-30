@@ -39,23 +39,31 @@ class ApiException extends LocalizedException
     private ?string $parameter;
 
     /**
+     * @var bool
+     */
+    private bool $isProviderFailure;
+
+    /**
      * @param Phrase $phrase
      * @param int $httpStatus HTTP status of the answer, or 0 when there was none
      * @param string|null $errorCode Error code given by OpenAI
      * @param string|null $parameter Request parameter that OpenAI refused
      * @param \Exception|null $cause
+     * @param bool $isProviderFailure Whether OpenAI could not work, whatever the message
      */
     public function __construct(
         Phrase $phrase,
         int $httpStatus = 0,
         ?string $errorCode = null,
         ?string $parameter = null,
-        ?\Exception $cause = null
+        ?\Exception $cause = null,
+        bool $isProviderFailure = false
     ) {
         parent::__construct($phrase, $cause);
         $this->httpStatus = $httpStatus;
         $this->errorCode = $errorCode;
         $this->parameter = $parameter;
+        $this->isProviderFailure = $isProviderFailure;
     }
 
     /**
@@ -86,5 +94,15 @@ class ApiException extends LocalizedException
     public function getParameter(): ?string
     {
         return $this->parameter;
+    }
+
+    /**
+     * Check if OpenAI could not work, whatever the message, so another provider may answer
+     *
+     * @return bool
+     */
+    public function isProviderFailure(): bool
+    {
+        return $this->isProviderFailure;
     }
 }

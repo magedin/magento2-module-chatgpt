@@ -43,9 +43,16 @@ class ApiClientTest extends TestCase
     private array $sent = [];
 
     /**
+     * Seconds waited before each new attempt
+     *
+     * @var int[]
+     */
+    private array $waits = [];
+
+    /**
      * Create a client that gets these answers, one for each request
      *
-     * @param array $answers Pairs of status and body, or an exception
+     * @param array $answers Status, body and headers, or an exception
      * @return ApiClient
      */
     private function createClient(array $answers): ApiClient
@@ -72,6 +79,7 @@ class ApiClientTest extends TestCase
             if (is_array($answer)) {
                 $curl->method('getStatus')->willReturn($answer[0]);
                 $curl->method('getBody')->willReturn($answer[1]);
+                $curl->method('getHeaders')->willReturn($answer[2] ?? []);
             }
             $clients[] = $curl;
         }
@@ -81,7 +89,35 @@ class ApiClientTest extends TestCase
         $config = $this->createStub(ConfigInterface::class);
         $config->method('getTimeout')->willReturn(45);
 
-        return new ApiClient($factory, new Json(), $config, new ApiErrorFactory());
+        $onWait = function (int $seconds): void {
+            $this->waits[] = $seconds;
+        };
+
+        return new class($factory, $config, $onWait) extends ApiClient {
+            /**
+             * @var callable
+             */
+            private $onWait;
+
+            /**
+             * @param CurlFactory $factory
+             * @param ConfigInterface $config
+             * @param callable $onWait
+             */
+            public function __construct(CurlFactory $factory, ConfigInterface $config, callable $onWait)
+            {
+                parent::__construct($factory, new Json(), $config, new ApiErrorFactory());
+                $this->onWait = $onWait;
+            }
+
+            /**
+             * @inheritDoc
+             */
+            protected function wait(int $seconds): void
+            {
+                ($this->onWait)($seconds);
+            }
+        };
     }
 
     /**
@@ -174,7 +210,7 @@ class ApiClientTest extends TestCase
     public function testErrorPageOfAServerIsNotShown(): void
     {
         try {
-            $this->createClient([[502, '<html>Bad Gateway</html>']])->send('sk-key', self::REQUEST);
+            $this->createClient(array_fill(0, 3, [502, '<html>Bad Gateway</html>']))->send('sk-key', self::REQUEST);
             $this->fail('An exception was expected');
         } catch (ApiException $e) {
             $this->assertSame(502, $e->getHttpStatus());
@@ -216,5 +252,47 @@ class ApiClientTest extends TestCase
         $this->expectException(ApiException::class);
         $this->expectExceptionMessage('OpenAI could not be reached: Operation timed out');
         $this->createClient([new \Exception('Operation timed out')])->send('sk-key', self::REQUEST);
+    }
+
+    public function testRepeatsTheRequestWhenOpenAiIsBusy(): void
+    {
+        $answer = $this->createClient([[503, ''], [429, '{}', ['Retry-After' => '3']], [200, '{"id":"3"}']])
+            ->send('sk-key', self::REQUEST);
+
+        $this->assertSame(['id' => '3'], $answer);
+        $this->assertSame([2, 3], $this->waits);
+        $this->assertSame([self::REQUEST, self::REQUEST, self::REQUEST], $this->sent);
+    }
+
+    /**
+     * @param array $answer
+     * @param bool $isProviderFailure
+     * @dataProvider getFailuresWithoutRetry
+     */
+    #[DataProvider('getFailuresWithoutRetry')]
+    public function testDoesNotRepeatWhatWouldFailAgain(array $answer, bool $isProviderFailure): void
+    {
+        try {
+            $this->createClient([$answer])->send('sk-key', self::REQUEST);
+            $this->fail('An exception was expected');
+        } catch (ApiException $e) {
+            $this->assertSame([], $this->waits);
+            $this->assertSame($isProviderFailure, $e->isProviderFailure());
+        }
+    }
+
+    /**
+     * @return array<string, array{array, bool}>
+     */
+    public static function getFailuresWithoutRetry(): array
+    {
+        return [
+            'no credit' => [[429, '{"error":{"code":"insufficient_quota"}}'], true],
+            'long wait' => [[429, '{}', ['retry-after' => '60']], true],
+            'refused key' => [[401, '{}'], true],
+            'retired model' => [[404, '{}'], true],
+            'unreadable answer' => [[200, '<html>'], true],
+            'bad request' => [[400, '{"error":{"message":"Too long"}}'], false]
+        ];
     }
 }

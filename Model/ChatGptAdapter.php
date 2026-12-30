@@ -115,6 +115,7 @@ class ChatGptAdapter implements AiProviderAdapterInterface
             $response->setSuccess(false);
             $response->setErrorMessage($e->getMessage());
             $response->setContent('');
+            $response->setProviderFailure($e instanceof ApiException && $e->isProviderFailure());
         }
 
         return $response;

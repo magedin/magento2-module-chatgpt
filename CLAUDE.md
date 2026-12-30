@@ -14,6 +14,8 @@ Provider of `MagedIn_Ai` that talks to the OpenAI Chat Completions API. It has n
   temperature while they reason. `ApiClient` removes a refused optional parameter and sends the request again.
 - **`query()` reports OpenAI failures in the response; it does not throw.** A text cut by the token limit is a success,
   and the callers (Blog AI) read `metadata.choices.0.finish_reason`. Do not change that without checking them.
+- **`isProviderFailure()` lets MagedIn AI send the same text to another company.** `ApiErrorFactory` decides it. Never set
+  it for a bad request or for refused content.
 - **The defaults are in two places**: `etc/config.xml` and the constants of `Model/Config`.
 - **Before each release**, compare `Model/Config/Source/Models` with
   https://developers.openai.com/api/docs/deprecations.

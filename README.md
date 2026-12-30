@@ -13,6 +13,7 @@ The module has no screen of its own for the shopper. It connects the features bu
 - API key saved encrypted, kept out of `config.php`, of the logs and of error messages
 - Asks OpenAI not to keep the requests in the logs of the account
 - Clear messages for a wrong key, a retired model, an account without credit, too many requests and timeouts
+- Up to three attempts when OpenAI is busy or limits the requests
 - Requests adapt when a model refuses the temperature or the reasoning effort
 
 ## Requirements
@@ -72,7 +73,7 @@ if ($response->isSuccess()) {
 }
 ```
 
-A failure does not throw: `isSuccess()` is false and `getErrorMessage()` has the reason. A refusal, a blocked answer and an empty one are failures. A text cut by the maximum number of tokens is a success with `$response->getMetadata()['choices'][0]['finish_reason'] === 'length'`.
+A failure does not throw: `isSuccess()` is false and `getErrorMessage()` has the reason. A refusal, a blocked answer and an empty one are failures. A text cut by the maximum number of tokens is a success with `isTruncated()` true. When OpenAI could not work, whatever the message, `isProviderFailure()` is true and MagedIn AI can use another provider.
 
 ## Technical Implementation
 

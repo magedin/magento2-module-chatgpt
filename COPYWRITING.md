@@ -20,8 +20,10 @@ An extension that writes with AI needs an AI company behind it. This one connect
 
 - Current OpenAI models in a list, plus a field for any other model ID, including fine-tuned ones.
 - Reasoning effort, maximum tokens, temperature and timeout in the admin, by store view.
+- Test the connection from the settings, and see the tokens used by each model.
 - The API key is saved encrypted and stays out of the logs and error messages.
 - Asks OpenAI not to keep the requests in the logs of the account.
+- Up to three attempts when the service is busy.
 - Clear messages for a wrong key, a retired model, an account without credit, too many requests and timeouts.
 
 ## How it works
@@ -61,9 +63,9 @@ Works in both. The module changes nothing in the storefront.
 - MagedIn AI, which Composer installs.
 - An OpenAI API account with credit. It is separate from a ChatGPT subscription.
 
-Tested: Magento Open Source 2.4.9 and 2.4.8-p5 with PHP 8.4, and 2.4.7-p10 with PHP 8.3, with a simulated OpenAI service.
+Tested: Magento Open Source 2.4.9 and 2.4.8-p5 with PHP 8.4, and 2.4.7-p10 with PHP 8.3, Adobe Commerce 2.4.9 and Adobe Commerce 2.4.9 with B2B, in Luma and Hyvä, with a simulated service of OpenAI and MagedIn Blog AI writing posts. Also in production mode on 2.4.9.
 
-Not tested: the real OpenAI service, production mode, a store on PHP 7.4, Adobe Commerce.
+Not tested: the real service of OpenAI, a store on PHP 7.4, production mode on the other versions.
 
 ## Installation and update
 
@@ -101,3 +103,4 @@ Nothing else to know before an update.
 
 - New: current OpenAI models, and a field for any other model.
 - New: settings for reasoning effort, tokens, temperature and timeout.
+- New: works with the connection test, the monthly token limit and the use of tokens of MagedIn AI.
