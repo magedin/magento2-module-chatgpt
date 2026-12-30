@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace MagedIn\ChatGpt\Test\Unit\Service;
 
 use MagedIn\Ai\Model\Data\AiRequest;
+use MagedIn\Ai\Service\AnswerLength;
 use MagedIn\ChatGpt\Api\ConfigInterface;
 use MagedIn\ChatGpt\Service\RequestBuilder;
 use Magento\Framework\Exception\LocalizedException;
@@ -38,22 +39,28 @@ class RequestBuilderTest extends TestCase
         $config->method('getDefaultMaxTokens')->willReturn(1000);
         $config->method('getDefaultTemperature')->willReturn(0.7);
 
-        return new RequestBuilder($config);
+        return new RequestBuilder($config, new AnswerLength());
     }
 
     public function testRequestWithOnlyAMessage(): void
     {
+        $data = $this->createBuilder()->build((new AiRequest())->setMessage('Hi'));
+        $messages = $data['messages'];
+        unset($data['messages']);
+
         $this->assertSame(
             [
                 'model' => 'gpt-6-luna',
-                'messages' => [['role' => 'user', 'content' => 'Hi']],
-                'max_completion_tokens' => 1000,
+                'max_completion_tokens' => 9000,
                 'store' => false,
                 'reasoning_effort' => 'none',
                 'temperature' => 0.7
             ],
-            $this->createBuilder()->build((new AiRequest())->setMessage('Hi'))
+            $data
         );
+        $this->assertSame(['system', 'user'], array_column($messages, 'role'));
+        $this->assertStringStartsWith('Length limit of the answer: 500 words', $messages[0]['content']);
+        $this->assertSame('Hi', $messages[1]['content']);
     }
 
     public function testValuesOfTheRequestWin(): void
@@ -65,18 +72,26 @@ class RequestBuilderTest extends TestCase
             ->setContext(['system_message' => 'Be brief']);
         $data = $this->createBuilder()->build($request);
 
-        $this->assertSame(50, $data['max_completion_tokens']);
+        $this->assertSame(8050, $data['max_completion_tokens'], 'A short limit leaves room to reason');
         $this->assertSame(0.0, $data['temperature'], 'Zero is a temperature, not an empty value');
-        $this->assertSame(
-            [['role' => 'system', 'content' => 'Be brief'], ['role' => 'user', 'content' => 'Hi']],
-            $data['messages']
+        $this->assertStringStartsWith(
+            "Be brief\n\nLength limit of the answer: 25 words",
+            $data['messages'][0]['content']
         );
     }
 
     public function testInvalidMaximumUsesTheDefault(): void
     {
         $data = $this->createBuilder()->build((new AiRequest())->setMessage('Hi')->setMaxTokens(-1));
-        $this->assertSame(1000, $data['max_completion_tokens']);
+        $this->assertSame(9000, $data['max_completion_tokens']);
+    }
+
+    public function testOldModelsGetTheExactLimitBecauseTheyRefuseALargerOne(): void
+    {
+        $data = $this->createBuilder('gpt-4-turbo')->build((new AiRequest())->setMessage('Hi')->setMaxTokens(500));
+
+        $this->assertSame(500, $data['max_completion_tokens']);
+        $this->assertStringStartsWith('Length limit of the answer: 250 words', $data['messages'][0]['content']);
     }
 
     /**

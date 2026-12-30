@@ -5,7 +5,7 @@ Sales text for the product page. It is based on version 1.0.0: its code, documen
 ## Name and promise
 
 - Name on the sales page: **MagedIn ChatGPT for Magento 2**
-- SKU: None. It is not sold alone. It is included with MagedIn Blog AI.
+- SKU: None. It is not sold alone. It is included in MagedIn Blog Premium, with MagedIn Blog AI.
 - Module name: `MagedIn_ChatGpt`
 - Composer package: `magedin/module-chatgpt`
 - Promise: **Use ChatGPT in the MagedIn extensions that write text.**
@@ -24,7 +24,8 @@ An extension that writes with AI needs an AI company behind it. This one connect
 - The API key is saved encrypted and stays out of the logs and error messages.
 - Asks OpenAI not to keep the requests in the logs of the account.
 - Up to three attempts when the service is busy.
-- Clear messages for a wrong key, a retired model, an account without credit, too many requests and timeouts.
+- Tells ChatGPT the maximum length, so that it plans a text that ends well.
+- Clear messages for a wrong key, a retired model, an account without credit or at its spend limit, too many requests and timeouts.
 
 ## How it works
 
@@ -43,7 +44,7 @@ Stores > Configuration > MagedIn Technology > AI Configuration > ChatGPT Setting
 | Model | GPT-6 Luna | The model that writes the texts |
 | Custom Model ID | None | The exact ID of another model |
 | Reasoning Effort | None | More effort is slower and costs more |
-| Maximum Tokens | 1000 | Used when the request does not set its own |
+| Maximum Tokens | 1000 | Approximate length asked for an answer when the request does not set its own |
 | Temperature | 0.7 | Used when the request does not set its own |
 | Timeout (seconds) | 120 | How long to wait for an answer |
 
@@ -63,9 +64,9 @@ Works in both. The module changes nothing in the storefront.
 - MagedIn AI, which Composer installs.
 - An OpenAI API account with credit. It is separate from a ChatGPT subscription.
 
-Tested: Magento Open Source 2.4.9 and 2.4.8-p5 with PHP 8.4, and 2.4.7-p10 with PHP 8.3, Adobe Commerce 2.4.9 and Adobe Commerce 2.4.9 with B2B, in Luma and Hyvä, with a simulated service of OpenAI and MagedIn Blog AI writing posts. Also in production mode on 2.4.9.
+Tested: Magento Open Source 2.4.9 and 2.4.8-p5 with PHP 8.4, and 2.4.7-p10 with PHP 8.3, Adobe Commerce 2.4.9 and Adobe Commerce 2.4.9 with B2B, in Luma and Hyvä, with a simulated service of OpenAI and MagedIn Blog AI writing posts. Also in production mode on 2.4.9. With a real OpenAI account on 2.4.9 and GPT-6 Luna: drafts, title ideas, search texts, a shorter text and translations.
 
-Not tested: the real service of OpenAI, a store on PHP 7.4, production mode on the other versions.
+Not tested: the other models with a real account, a store on PHP 7.4, production mode on the other versions.
 
 ## Installation and update
 

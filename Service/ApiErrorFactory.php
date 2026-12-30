@@ -32,7 +32,15 @@ class ApiErrorFactory
     private const REQUEST_ERROR_STATUSES = [400, 413, 422];
 
     private const CODE_MODEL_NOT_FOUND = 'model_not_found';
-    private const CODE_INSUFFICIENT_QUOTA = 'insufficient_quota';
+
+    /**
+     * Problems of the account that OpenAI answers with HTTP 429, as if they were a rate limit.
+     * Waiting a few seconds does not solve them. See https://developers.openai.com/api/docs/guides/error-codes
+     */
+    private const TYPE_ACCOUNT = 'insufficient_quota';
+    private const CODES_NO_CREDIT = ['insufficient_quota', 'credit_balance_exhausted'];
+    private const CODES_SPEND_LIMIT = ['organization_spend_limit_exceeded', 'project_spend_limit_exceeded'];
+    private const CODE_USAGE_LIMIT = 'organization_usage_limit_exceeded';
 
     /**
      * Create the error of a request that got no answer
@@ -84,13 +92,28 @@ class ApiErrorFactory
         $code = $this->text($error, 'code');
 
         return new ApiException(
-            $this->explain($status, $code, $this->text($error, 'message'), $model),
+            $this->explain($status, $code, $this->text($error, 'message'), $model, $this->isAccountProblem($answer)),
             $status,
             $code,
             $this->text($error, 'param'),
             null,
-            !in_array($status, self::REQUEST_ERROR_STATUSES, true) || $code === self::CODE_INSUFFICIENT_QUOTA
+            !in_array($status, self::REQUEST_ERROR_STATUSES, true) || $this->isAccountProblem($answer)
         );
+    }
+
+    /**
+     * Check if the account has no credit or reached one of its limits, so a new attempt cannot work
+     *
+     * @param array $answer Decoded answer
+     * @return bool
+     */
+    public function isAccountProblem(array $answer): bool
+    {
+        $error = isset($answer['error']) && is_array($answer['error']) ? $answer['error'] : [];
+        $codes = array_merge(self::CODES_NO_CREDIT, self::CODES_SPEND_LIMIT, [self::CODE_USAGE_LIMIT]);
+
+        return in_array($this->text($error, 'code'), $codes, true)
+            || $this->text($error, 'type') === self::TYPE_ACCOUNT;
     }
 
     /**
@@ -100,10 +123,16 @@ class ApiErrorFactory
      * @param string|null $code
      * @param string|null $message
      * @param string $model
+     * @param bool $isAccountProblem
      * @return Phrase
      */
-    private function explain(int $status, ?string $code, ?string $message, string $model): Phrase
-    {
+    private function explain(
+        int $status,
+        ?string $code,
+        ?string $message,
+        string $model,
+        bool $isAccountProblem
+    ): Phrase {
         if ($status === self::HTTP_UNAUTHORIZED) {
             return __('OpenAI refused the API key. Check it in the ChatGPT settings.');
         }
@@ -114,8 +143,28 @@ class ApiErrorFactory
                 $model
             );
         }
-        if ($code === self::CODE_INSUFFICIENT_QUOTA) {
-            return __('The OpenAI account has no credit left. Check its plan and billing details.');
+        if (in_array($code, self::CODES_NO_CREDIT, true)) {
+            return __(
+                'The OpenAI account has no credit left. Add credit in the billing settings of OpenAI.'
+                . ' Trying again does not solve it.'
+            );
+        }
+        if (in_array($code, self::CODES_SPEND_LIMIT, true)) {
+            return __(
+                'The OpenAI account or project reached its spend limit. Raise the limit in the settings of OpenAI,'
+                . ' or wait until it starts again.'
+            );
+        }
+        if ($code === self::CODE_USAGE_LIMIT) {
+            return __(
+                'The OpenAI account reached the usage limit that OpenAI gave it. Ask OpenAI for a higher limit,'
+                . ' or wait until it starts again.'
+            );
+        }
+        if ($isAccountProblem) {
+            return __(
+                'The OpenAI account cannot be charged. Check its credit and its limits in the settings of OpenAI.'
+            );
         }
         if ($status === self::HTTP_TOO_MANY_REQUESTS) {
             return __('OpenAI received too many requests from this account. Try again in a few minutes.');

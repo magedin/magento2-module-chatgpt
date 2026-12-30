@@ -32,7 +32,6 @@ class ApiClient
     private const RETRY_STATUSES = [429, 500, 502, 503, 504];
     private const MAX_ATTEMPTS = 3;
     private const MAX_RETRY_DELAY = 10;
-    private const CODE_INSUFFICIENT_QUOTA = 'insufficient_quota';
 
     /**
      * Parameters the answer does not depend on, each with the ones that only make sense beside it.
@@ -169,7 +168,7 @@ class ApiClient
         $retryAfter = $this->getRetryAfter($curl);
 
         return in_array($status, self::RETRY_STATUSES, true)
-            && ($answer['error']['code'] ?? null) !== self::CODE_INSUFFICIENT_QUOTA
+            && !$this->apiErrorFactory->isAccountProblem($answer)
             && ($retryAfter === null || $retryAfter <= self::MAX_RETRY_DELAY);
     }
 
