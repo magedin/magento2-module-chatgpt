@@ -38,7 +38,7 @@
 "Reasoning Effort","Reasoning Effort"
 "How much the model thinks before it answers. More effort is slower and costs more.","How much the model thinks before it answers. More effort is slower and costs more."
 "Maximum Tokens","Maximum Tokens"
-"Length asked for each answer when the feature that asks does not set its own. ChatGPT is told to stay within it, but a text can go a little over. Reasoning is extra and billed as output. No request writes more than this value plus 8000. GPT-4 and older models end the text at this value.","Length asked for each answer when the feature that asks does not set its own. ChatGPT is told to stay within it, but a text can go a little over. Reasoning is extra and billed as output. No request writes more than this value plus 8000. GPT-4 and older models end the text at this value."
+"Length asked for each answer when the feature that asks does not set its own. It is approximate: ChatGPT is told to stay within it, but a text can go over. Reasoning is extra and billed as output. No request writes more than this value plus 8000. GPT-4 and older models end the text at this value.","Length asked for each answer when the feature that asks does not set its own. It is approximate: ChatGPT is told to stay within it, but a text can go over. Reasoning is extra and billed as output. No request writes more than this value plus 8000. GPT-4 and older models end the text at this value."
 "Temperature","Temperature"
 "From 0 (predictable) to 2 (varied), when the feature that asks does not set its own. Not used when the model reasons.","From 0 (predictable) to 2 (varied), when the feature that asks does not set its own. Not used when the model reasons."
 "Timeout (seconds)","Timeout (seconds)"

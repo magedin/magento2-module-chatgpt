@@ -75,7 +75,7 @@
                 <field id="max_tokens" translate="label comment" type="text" sortOrder="60" showInDefault="1"
                        showInWebsite="1" showInStore="1">
                     <label>Maximum Tokens</label>
-                    <comment>Length asked for each answer when the feature that asks does not set its own. ChatGPT is told to stay within it, but a text can go a little over. Reasoning is extra and billed as output. No request writes more than this value plus 8000. GPT-4 and older models end the text at this value.</comment>
+                    <comment>Length asked for each answer when the feature that asks does not set its own. It is approximate: ChatGPT is told to stay within it, but a text can go over. Reasoning is extra and billed as output. No request writes more than this value plus 8000. GPT-4 and older models end the text at this value.</comment>
                     <validate>required-entry validate-digits validate-digits-range digits-range-1-128000</validate>
                     <depends>
                         <field id="enabled">1</field>

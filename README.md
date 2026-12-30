@@ -56,9 +56,9 @@ Then choose **ChatGPT** as the AI provider in **General Settings**, in the same 
 The module works with the maximum length in two ways, the same as MagedIn Claude AI:
 
 - It tells ChatGPT the limit in words, counting two tokens for each word, so that a new text ends within it. ChatGPT
-  follows it closely but not exactly. A text that it translates or corrects is never shortened to fit.
+  follows it approximately. A text that it translates or corrects is never shortened to fit.
 - It sends the API the limit plus 8,000 tokens, because OpenAI counts the reasoning in the same limit. The API cuts the
-  answer there. GPT-4 and older models get the exact limit, because some refuse a larger one, so they can cut a text.
+  answer there, so an answer with a maximum of 500 never uses more than 8,500. GPT-4 and older models get the exact limit, because some refuse a larger one, so they can cut a text.
 
 OpenAI bills the reasoning as output tokens. They are in the tokens used and in the monthly limit of MagedIn AI.
 
