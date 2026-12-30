@@ -14,6 +14,10 @@ All notable changes to the `MagedIn_ChatGpt` module are documented in this file.
   seconds is reported at once.
 - The response says the model, the input and output tokens, whether the text was cut and whether another provider may
   answer.
+- ChatGPT is told the maximum length and plans the text to fit, instead of being cut in the middle of a sentence. A short
+  limit also leaves room for the model to reason.
+- Messages of their own for an account without credit and for each limit of the account. They are not confused with too many
+  requests, and the request is not repeated.
 - Unit tests, README and translation file.
 
 ### Changed

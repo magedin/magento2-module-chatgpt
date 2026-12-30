@@ -288,6 +288,9 @@ class ApiClientTest extends TestCase
     {
         return [
             'no credit' => [[429, '{"error":{"code":"insufficient_quota"}}'], true],
+            'prepaid credit used' => [[429, '{"error":{"code":"credit_balance_exhausted"}}'], true],
+            'spend limit' => [[429, '{"error":{"code":"project_spend_limit_exceeded"}}'], true],
+            'other account problem' => [[429, '{"error":{"code":"new","type":"insufficient_quota"}}'], true],
             'long wait' => [[429, '{}', ['retry-after' => '60']], true],
             'refused key' => [[401, '{}'], true],
             'retired model' => [[404, '{}'], true],

@@ -46,12 +46,21 @@ Go to **Stores > Configuration > MagedIn > AI Configuration > ChatGPT Settings**
 | API Key | | Created in the OpenAI account |
 | Model | GPT-6 Luna | Choose *Other model* to type an ID |
 | Custom Model ID | | The exact ID, such as `gpt-6.3-astra` or `ft:...` |
-| Reasoning Effort | None | More effort is slower, costs more and uses part of the maximum tokens |
-| Maximum Tokens | 1000 | Used when the request does not set its own |
+| Reasoning Effort | None | More effort is slower and costs more |
+| Maximum Tokens | 1000 | Length asked for the answer when the request does not set its own |
 | Temperature | 0.7 | Used when the request does not set its own. Not sent when the model reasons |
 | Timeout | 120 | Seconds to wait for an answer |
 
 Then choose **ChatGPT** as the AI provider in **General Settings**, in the same page.
+
+The module works with the maximum length in two ways, the same as MagedIn Claude AI:
+
+- It tells ChatGPT the limit in words, counting two tokens for each word, so that a new text ends within it. ChatGPT
+  follows it closely but not exactly. A text that it translates or corrects is never shortened to fit.
+- It sends the API the limit plus 8,000 tokens, because OpenAI counts the reasoning in the same limit. The API cuts the
+  answer there. GPT-4 and older models get the exact limit, because some refuse a larger one, so they can cut a text.
+
+OpenAI bills the reasoning as output tokens. They are in the tokens used and in the monthly limit of MagedIn AI.
 
 ### Service Installation
 
@@ -100,7 +109,9 @@ Errors are in `var/log/system.log`, under `ChatGPT API request failed`.
 |---|---|
 | OpenAI refused the API key | Paste the key again. A key saved with another Magento encryption key cannot be read |
 | The model does not exist, was retired... | Choose another model. OpenAI lists the dates in its [deprecations page](https://developers.openai.com/api/docs/deprecations) |
-| The OpenAI account has no credit left | Add credit in the OpenAI account |
+| The OpenAI account has no credit left | Add credit in the billing settings of OpenAI |
+| The OpenAI account or project reached its spend limit | Raise the limit in the settings of OpenAI, or wait until it starts again |
+| The OpenAI account reached the usage limit that OpenAI gave it | Ask OpenAI for a higher limit |
 | ChatGPT used all the tokens before it wrote the answer | Increase the maximum tokens or lower the reasoning effort |
 | The text has characters that are not valid UTF-8 | Fix the text, or convert the imported data to UTF-8 |
 | OpenAI could not be reached | Check that the server can open `https://api.openai.com`, or increase the timeout |

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace MagedIn\ChatGpt\Service;
 
 use MagedIn\Ai\Api\Data\AiRequestInterface;
+use MagedIn\Ai\Service\AnswerLength;
 use MagedIn\ChatGpt\Api\ConfigInterface;
 use MagedIn\ChatGpt\Model\Config\Source\ReasoningEffort;
 use Magento\Framework\Exception\LocalizedException;
@@ -24,7 +25,8 @@ use Magento\Framework\Exception\LocalizedException;
 class RequestBuilder
 {
     /**
-     * Families released before the reasoning models. They refuse "reasoning_effort".
+     * Families released before the reasoning models. They refuse "reasoning_effort", and some accept only a few
+     * thousand tokens in an answer.
      */
     private const PATTERN_WITHOUT_REASONING = '/^(ft:)?(gpt-3|gpt-4|chatgpt-4)/';
 
@@ -34,11 +36,18 @@ class RequestBuilder
     private ConfigInterface $config;
 
     /**
-     * @param ConfigInterface $config
+     * @var AnswerLength
      */
-    public function __construct(ConfigInterface $config)
+    private AnswerLength $answerLength;
+
+    /**
+     * @param ConfigInterface $config
+     * @param AnswerLength $answerLength
+     */
+    public function __construct(ConfigInterface $config, AnswerLength $answerLength)
     {
         $this->config = $config;
+        $this->answerLength = $answerLength;
     }
 
     /**
@@ -54,34 +63,49 @@ class RequestBuilder
             throw new LocalizedException(__('The message to ChatGPT is empty.'));
         }
 
-        $maxTokens = (int) $request->getMaxTokens();
+        $model = $this->config->getModel();
+        $answerTokens = $this->getAnswerTokens($request);
         $data = [
-            'model' => $this->config->getModel(),
-            'messages' => $this->buildMessages($request),
-            'max_completion_tokens' => $maxTokens > 0 ? $maxTokens : $this->config->getDefaultMaxTokens(),
+            'model' => $model,
+            'messages' => [
+                [
+                    'role' => 'system',
+                    'content' => $this->answerLength->getSystemMessage($request, $answerTokens)
+                ],
+                ['role' => 'user', 'content' => $request->getMessage()]
+            ],
+            'max_completion_tokens' => $this->isWithoutReasoning($model)
+                ? $answerTokens
+                : $this->answerLength->getApiLimit($answerTokens),
             // Without it, OpenAI keeps the texts of the store when the project of the key logs its calls.
             'store' => false
         ];
 
-        return $data + $this->buildSampling($data['model'], $request->getTemperature());
+        return $data + $this->buildSampling($model, $request->getTemperature());
     }
 
     /**
-     * Build the conversation, with the system message first when there is one
+     * Get the maximum length of the answer
      *
      * @param AiRequestInterface $request
-     * @return array
+     * @return int
      */
-    private function buildMessages(AiRequestInterface $request): array
+    private function getAnswerTokens(AiRequestInterface $request): int
     {
-        $messages = [];
-        $context = $request->getContext();
-        if (!empty($context['system_message'])) {
-            $messages[] = ['role' => 'system', 'content' => (string) $context['system_message']];
-        }
-        $messages[] = ['role' => 'user', 'content' => $request->getMessage()];
+        $maxTokens = (int) $request->getMaxTokens();
 
-        return $messages;
+        return $maxTokens > 0 ? $maxTokens : $this->config->getDefaultMaxTokens();
+    }
+
+    /**
+     * Check if a model is older than the reasoning models
+     *
+     * @param string $model
+     * @return bool
+     */
+    private function isWithoutReasoning(string $model): bool
+    {
+        return (bool) preg_match(self::PATTERN_WITHOUT_REASONING, $model);
     }
 
     /**
@@ -97,7 +121,7 @@ class RequestBuilder
     private function buildSampling(string $model, ?float $temperature): array
     {
         $temperature = $temperature ?? $this->config->getDefaultTemperature();
-        if (preg_match(self::PATTERN_WITHOUT_REASONING, $model)) {
+        if ($this->isWithoutReasoning($model)) {
             return ['temperature' => $temperature];
         }
 

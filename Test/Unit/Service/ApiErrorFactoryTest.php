@@ -48,6 +48,27 @@ class ApiErrorFactoryTest extends TestCase
             'retired model' => [404, ['error' => ['code' => 'model_not_found']], 'The model "gpt-4"'],
             'model closed to the key' => [403, ['error' => ['code' => 'model_not_found']], 'The model "gpt-4"'],
             'no credit' => [429, ['error' => ['code' => 'insufficient_quota']], 'no credit left'],
+            'prepaid credit used' => [429, ['error' => ['code' => 'credit_balance_exhausted']], 'no credit left'],
+            'spend limit of the account' => [
+                429,
+                ['error' => ['code' => 'organization_spend_limit_exceeded']],
+                'reached its spend limit'
+            ],
+            'spend limit of the project' => [
+                429,
+                ['error' => ['code' => 'project_spend_limit_exceeded']],
+                'reached its spend limit'
+            ],
+            'usage limit' => [
+                429,
+                ['error' => ['code' => 'organization_usage_limit_exceeded']],
+                'usage limit that OpenAI gave it'
+            ],
+            'account problem with a new code' => [
+                429,
+                ['error' => ['code' => 'something_new', 'type' => 'insufficient_quota']],
+                'cannot be charged'
+            ],
             'too many requests' => [429, ['error' => ['code' => 'rate_limit_exceeded']], 'too many requests'],
             'server error' => [503, [], 'not available at the moment (HTTP 503)'],
             'other error' => [400, ['error' => ['message' => 'Text too long']], '(HTTP 400): Text too long'],

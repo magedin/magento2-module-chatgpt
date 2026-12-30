@@ -16,6 +16,7 @@ namespace MagedIn\ChatGpt\Test\Unit\Model;
 use MagedIn\Ai\Api\Data\AiResponseInterfaceFactory;
 use MagedIn\Ai\Model\Data\AiRequest;
 use MagedIn\Ai\Model\Data\AiResponse;
+use MagedIn\Ai\Service\AnswerLength;
 use MagedIn\ChatGpt\Api\ConfigInterface;
 use MagedIn\ChatGpt\Exception\ApiException;
 use MagedIn\ChatGpt\Model\ChatGptAdapter;
@@ -72,7 +73,7 @@ class ChatGptAdapterTest extends TestCase
 
         return new ChatGptAdapter(
             $config,
-            new RequestBuilder($config),
+            new RequestBuilder($config, new AnswerLength()),
             $this->apiClient,
             new AnswerReader(),
             $responseFactory,
@@ -84,7 +85,7 @@ class ChatGptAdapterTest extends TestCase
     {
         $this->apiClient->expects($this->once())->method('send')
             ->with('sk-key', $this->callback(static function (array $data): bool {
-                return $data['messages'] === [['role' => 'user', 'content' => 'Hi']];
+                return end($data['messages']) === ['role' => 'user', 'content' => 'Hi'];
             }))
             ->willReturn(['choices' => [['message' => ['content' => 'Hello'], 'finish_reason' => 'stop']]]);
         $this->logger->expects($this->never())->method('error');

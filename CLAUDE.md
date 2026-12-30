@@ -14,6 +14,10 @@ Provider of `MagedIn_Ai` that talks to the OpenAI Chat Completions API. It has n
   temperature while they reason. `ApiClient` removes a refused optional parameter and sends the request again.
 - **`query()` reports OpenAI failures in the response; it does not throw.** A text cut by the token limit is a success,
   and the callers (Blog AI) read `metadata.choices.0.finish_reason`. Do not change that without checking them.
+- **The model does not see `max_completion_tokens`.** `AnswerLength` of `MagedIn_Ai` tells it the length in words and leaves
+  room to reason, so that the same setting gives the same result in `ClaudeAi`. GPT-4 and older get the exact limit.
+- **An account without credit answers HTTP 429, like a rate limit.** Only the code tells them apart, and OpenAI adds codes:
+  compare `ApiErrorFactory` with https://developers.openai.com/api/docs/guides/error-codes before a release.
 - **`isProviderFailure()` lets MagedIn AI send the same text to another company.** `ApiErrorFactory` decides it. Never set
   it for a bad request or for refused content.
 - **The defaults are in two places**: `etc/config.xml` and the constants of `Model/Config`.
