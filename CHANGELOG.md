@@ -8,6 +8,10 @@ All notable changes to the `MagedIn_ChatGpt` module are documented in this file.
 - Current OpenAI models, with GPT-6 Luna as the default, and a field for any other model ID.
 - Settings for reasoning effort, maximum tokens, temperature and timeout.
 - Clear messages for a wrong key, a retired model, an account without credit, too many requests and timeouts.
+- Up to three attempts when OpenAI is busy or limits the requests. An account without credit or a wait longer than 10
+  seconds is reported at once.
+- The response says the model, the input and output tokens, whether the text was cut and whether another provider may
+  answer.
 - Unit tests, README and translation file.
 
 ### Changed

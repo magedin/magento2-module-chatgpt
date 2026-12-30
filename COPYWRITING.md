@@ -22,6 +22,7 @@ An extension that writes with AI needs an AI company behind it. This one connect
 - Reasoning effort, maximum tokens, temperature and timeout in the admin, by store view.
 - The API key is saved encrypted and stays out of the logs and error messages.
 - Asks OpenAI not to keep the requests in the logs of the account.
+- Up to three attempts when the service is busy.
 - Clear messages for a wrong key, a retired model, an account without credit, too many requests and timeouts.
 
 ## How it works

@@ -15,6 +15,7 @@ namespace MagedIn\ChatGpt\Service;
 
 use MagedIn\ChatGpt\Api\ConfigInterface;
 use MagedIn\ChatGpt\Exception\ApiException;
+use Magento\Framework\HTTP\Client\Curl;
 use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Serialize\Serializer\Json;
 
@@ -27,6 +28,11 @@ class ApiClient
     private const CONNECT_TIMEOUT = 10;
     private const HTTP_OK = 200;
     private const HTTP_BAD_REQUEST = 400;
+
+    private const RETRY_STATUSES = [429, 500, 502, 503, 504];
+    private const MAX_ATTEMPTS = 3;
+    private const MAX_RETRY_DELAY = 10;
+    private const CODE_INSUFFICIENT_QUOTA = 'insufficient_quota';
 
     /**
      * Parameters the answer does not depend on, each with the ones that only make sense beside it.
@@ -107,10 +113,9 @@ class ApiClient
     }
 
     /**
-     * Make one request
+     * Make one request, and repeat it when OpenAI is busy for a moment
      *
-     * The client is created for each request. Magento shares its default client with every
-     * extension, and the API key would stay in its headers.
+     * A request without an answer is not repeated, because OpenAI may charge for it.
      *
      * @param string $apiKey
      * @param array $requestData
@@ -120,6 +125,92 @@ class ApiClient
     private function post(string $apiKey, array $requestData): array
     {
         $body = $this->encode($requestData);
+
+        for ($attempt = 1; true; $attempt++) {
+            $curl = $this->request($apiKey, $body);
+            $answer = $this->decode((string) $curl->getBody());
+            $status = (int) $curl->getStatus();
+            if ($status === self::HTTP_OK && $answer !== null) {
+                return $answer;
+            }
+            if ($status === self::HTTP_OK) {
+                throw $this->apiErrorFactory->createFromUnreadableAnswer($status);
+            }
+            if ($attempt >= self::MAX_ATTEMPTS || !$this->canRetry($status, $answer ?? [], $curl)) {
+                throw $this->apiErrorFactory->createFromAnswer($status, $answer ?? [], (string) $requestData['model']);
+            }
+
+            $this->wait($this->getRetryDelay($curl, $attempt));
+        }
+    }
+
+    /**
+     * Wait before a new attempt
+     *
+     * @param int $seconds
+     * @return void
+     */
+    protected function wait(int $seconds): void
+    {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction
+        sleep($seconds);
+    }
+
+    /**
+     * Check if a refused request may be accepted in a few seconds
+     *
+     * @param int $status
+     * @param array $answer
+     * @param Curl $curl
+     * @return bool
+     */
+    private function canRetry(int $status, array $answer, Curl $curl): bool
+    {
+        $retryAfter = $this->getRetryAfter($curl);
+
+        return in_array($status, self::RETRY_STATUSES, true)
+            && ($answer['error']['code'] ?? null) !== self::CODE_INSUFFICIENT_QUOTA
+            && ($retryAfter === null || $retryAfter <= self::MAX_RETRY_DELAY);
+    }
+
+    /**
+     * Get the seconds to wait before the next attempt
+     *
+     * @param Curl $curl
+     * @param int $attempt
+     * @return int
+     */
+    private function getRetryDelay(Curl $curl, int $attempt): int
+    {
+        return max(1, $this->getRetryAfter($curl) ?? 2 ** $attempt);
+    }
+
+    /**
+     * Get the seconds that OpenAI asked to wait
+     *
+     * @param Curl $curl
+     * @return int|null
+     */
+    private function getRetryAfter(Curl $curl): ?int
+    {
+        $retryAfter = array_change_key_case((array) $curl->getHeaders())['retry-after'] ?? null;
+
+        return is_numeric($retryAfter) ? (int) ceil((float) $retryAfter) : null;
+    }
+
+    /**
+     * Send one HTTP request
+     *
+     * The client is created for each request. Magento shares its default client with every
+     * extension, and the API key would stay in its headers.
+     *
+     * @param string $apiKey
+     * @param string $body
+     * @return Curl
+     * @throws ApiException
+     */
+    private function request(string $apiKey, string $body): Curl
+    {
         $curl = $this->curlFactory->create();
         $curl->setTimeout($this->config->getTimeout());
         $curl->setOption(CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT);
@@ -138,16 +229,7 @@ class ApiClient
             throw $this->apiErrorFactory->createFromConnection($e);
         }
 
-        $answer = $this->decode((string) $curl->getBody());
-        $status = (int) $curl->getStatus();
-        if ($status !== self::HTTP_OK) {
-            throw $this->apiErrorFactory->createFromAnswer($status, $answer ?? [], (string) $requestData['model']);
-        }
-        if ($answer === null) {
-            throw new ApiException(__('OpenAI sent an answer that could not be read.'), $status);
-        }
-
-        return $answer;
+        return $curl;
     }
 
     /**

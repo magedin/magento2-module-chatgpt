@@ -38,13 +38,18 @@ class AnswerReader
         $choice = $this->arrayAt($answer, ['choices', 0]);
         $message = $this->arrayAt($choice, ['message']);
         $content = isset($message['content']) && is_string($message['content']) ? $message['content'] : '';
-        $tokens = $this->arrayAt($answer, ['usage'])['total_tokens'] ?? null;
+        $usage = $this->arrayAt($answer, ['usage']);
+        $finishReason = $choice['finish_reason'] ?? null;
 
         $response->setContent($content);
-        $response->setTokensUsed(is_numeric($tokens) ? (int) $tokens : null);
+        $response->setTokensUsed($this->number($usage, 'total_tokens'));
+        $response->setInputTokens($this->number($usage, 'prompt_tokens'));
+        $response->setOutputTokens($this->number($usage, 'completion_tokens'));
+        $response->setModel(is_string($answer['model'] ?? null) ? $answer['model'] : null);
+        $response->setTruncated($finishReason === self::FINISH_LENGTH);
         $response->setMetadata($answer);
 
-        $problem = $this->findProblem($content, $message, $choice['finish_reason'] ?? null);
+        $problem = $this->findProblem($content, $message, $finishReason);
         $response->setSuccess($problem === null);
         $response->setErrorMessage($problem);
     }
@@ -94,5 +99,17 @@ class AnswerReader
         }
 
         return $data;
+    }
+
+    /**
+     * Read a number of tokens
+     *
+     * @param array $usage
+     * @param string $key
+     * @return int|null
+     */
+    private function number(array $usage, string $key): ?int
+    {
+        return is_numeric($usage[$key] ?? null) ? (int) $usage[$key] : null;
     }
 }

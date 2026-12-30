@@ -25,6 +25,12 @@ class ApiErrorFactory
     private const HTTP_NOT_FOUND = 404;
     private const HTTP_TOO_MANY_REQUESTS = 429;
     private const HTTP_SERVER_ERROR = 500;
+
+    /**
+     * Statuses that blame the request. Any other failure is of the service or of the account.
+     */
+    private const REQUEST_ERROR_STATUSES = [400, 413, 422];
+
     private const CODE_MODEL_NOT_FOUND = 'model_not_found';
     private const CODE_INSUFFICIENT_QUOTA = 'insufficient_quota';
 
@@ -41,7 +47,26 @@ class ApiErrorFactory
             0,
             null,
             null,
-            $cause
+            $cause,
+            true
+        );
+    }
+
+    /**
+     * Create the error of a successful answer that is not the JSON OpenAI documents
+     *
+     * @param int $status HTTP status
+     * @return ApiException
+     */
+    public function createFromUnreadableAnswer(int $status): ApiException
+    {
+        return new ApiException(
+            __('OpenAI sent an answer that could not be read.'),
+            $status,
+            null,
+            null,
+            null,
+            true
         );
     }
 
@@ -62,7 +87,9 @@ class ApiErrorFactory
             $this->explain($status, $code, $this->text($error, 'message'), $model),
             $status,
             $code,
-            $this->text($error, 'param')
+            $this->text($error, 'param'),
+            null,
+            !in_array($status, self::REQUEST_ERROR_STATUSES, true) || $code === self::CODE_INSUFFICIENT_QUOTA
         );
     }
 
