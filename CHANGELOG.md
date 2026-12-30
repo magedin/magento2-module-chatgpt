@@ -4,6 +4,8 @@ All notable changes to the `MagedIn_ChatGpt` module are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-30
+
 ### Added
 - Current OpenAI models, with GPT-6 Luna as the default, and a field for any other model ID.
 - Settings for reasoning effort, maximum tokens, temperature and timeout.

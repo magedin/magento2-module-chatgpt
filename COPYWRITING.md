@@ -1,11 +1,11 @@
 # MagedIn ChatGPT for Magento 2
 
-Sales text for the product page. It is based on the current code, which is not released yet: its code, documentation and tests. Prices, support terms and license terms are not here: they are defined on the website.
+Sales text for the product page. It is based on version 1.0.0: its code, documentation and tests. Prices, support terms and license terms are not here: they are defined on the website.
 
 ## Name and promise
 
 - Name on the sales page: **MagedIn ChatGPT for Magento 2**
-- SKU: `MGD-M2XP-OTH-CHATGPT` (suggested)
+- SKU: None. It is not sold alone. It is included with MagedIn Blog AI.
 - Module name: `MagedIn_ChatGpt`
 - Composer package: `magedin/module-chatgpt`
 - Promise: **Use ChatGPT in the MagedIn extensions that write text.**
@@ -99,7 +99,7 @@ Nothing else to know before an update.
 - Description: Connect the MagedIn AI features of your Magento 2 store to ChatGPT, with your own OpenAI account, model and limits.
 - Short description: Connects the MagedIn extensions that write text to ChatGPT, with your own OpenAI account.
 
-## What changed in the next version
+## What changed in version 1.0.0
 
 - New: current OpenAI models, and a field for any other model.
 - New: settings for reasoning effort, tokens, temperature and timeout.
